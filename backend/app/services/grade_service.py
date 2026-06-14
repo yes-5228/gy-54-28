@@ -1,10 +1,14 @@
 from ..extensions import db
-from ..models import Grade, Student
+from ..models import Grade, GradeLog, Student
 from .gpa import calculate_summary
 
 
 def list_grades():
     return Grade.query.order_by(Grade.updated_at.desc()).all()
+
+
+def list_grade_logs():
+    return GradeLog.query.order_by(GradeLog.created_at.desc()).all()
 
 
 def get_or_create_student(student_no, name, major="", class_name=""):
@@ -46,7 +50,19 @@ def create_grade(payload):
     return grade
 
 
+def _create_grade_log(grade, old_score, new_score, reason="", operator=""):
+    log = GradeLog(
+        grade=grade,
+        old_score=old_score,
+        new_score=new_score,
+        reason=reason or "",
+        operator=operator or "",
+    )
+    db.session.add(log)
+
+
 def update_grade(grade, payload):
+    old_score = grade.score
     if "courseCode" in payload:
         grade.course_code = payload["courseCode"]
     if "courseName" in payload:
@@ -54,7 +70,16 @@ def update_grade(grade, payload):
     if "credit" in payload:
         grade.credit = float(payload["credit"])
     if "score" in payload:
-        grade.score = float(payload["score"])
+        new_score = float(payload["score"])
+        if old_score != new_score:
+            _create_grade_log(
+                grade,
+                old_score,
+                new_score,
+                payload.get("reason", ""),
+                payload.get("operator", ""),
+            )
+        grade.score = new_score
     if "semester" in payload:
         grade.semester = payload["semester"]
     if "teacher" in payload:

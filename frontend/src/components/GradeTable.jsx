@@ -1,3 +1,5 @@
+import { Edit2 } from "lucide-react";
+
 const statusMap = {
   pending: "待处理",
   approved: "已通过",
@@ -23,6 +25,7 @@ export default function GradeTable({ grades, compact = false, onScoreChange }) {
             <th>绩点</th>
             <th>等级</th>
             <th>申诉</th>
+            {onScoreChange && <th>操作</th>}
           </tr>
         </thead>
         <tbody>
@@ -36,20 +39,7 @@ export default function GradeTable({ grades, compact = false, onScoreChange }) {
               </td>
               <td>{grade.semester}</td>
               <td>{grade.credit}</td>
-              <td>
-                {onScoreChange ? (
-                  <input
-                    className="score-input"
-                    min="0"
-                    max="100"
-                    type="number"
-                    value={grade.score}
-                    onChange={(event) => onScoreChange(grade.id, event.target.value)}
-                  />
-                ) : (
-                  grade.score
-                )}
-              </td>
+              <td>{grade.score}</td>
               <td>{grade.gpaPoint.toFixed(1)}</td>
               <td>{grade.letter}</td>
               <td>
@@ -59,6 +49,18 @@ export default function GradeTable({ grades, compact = false, onScoreChange }) {
                   <span className="muted">无</span>
                 )}
               </td>
+              {onScoreChange && (
+                <td>
+                  <button
+                    className="icon-button"
+                    onClick={() => onScoreChange(grade)}
+                    title="修改成绩"
+                  >
+                    <Edit2 size={16} />
+                    修改
+                  </button>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>

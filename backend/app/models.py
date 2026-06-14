@@ -37,6 +37,7 @@ class Grade(db.Model):
 
     student = db.relationship("Student", back_populates="grades")
     appeals = db.relationship("Appeal", back_populates="grade", cascade="all, delete-orphan")
+    logs = db.relationship("GradeLog", back_populates="grade", cascade="all, delete-orphan")
 
     def to_dict(self):
         from .services.gpa import score_to_letter, score_to_point
@@ -84,4 +85,31 @@ class Appeal(db.Model):
             "teacherResponse": self.teacher_response,
             "createdAt": self.created_at.isoformat(),
             "updatedAt": self.updated_at.isoformat(),
+        }
+
+
+class GradeLog(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    grade_id = db.Column(db.Integer, db.ForeignKey("grade.id"), nullable=False)
+    old_score = db.Column(db.Float, nullable=False)
+    new_score = db.Column(db.Float, nullable=False)
+    reason = db.Column(db.Text, default="")
+    operator = db.Column(db.String(80), default="")
+    created_at = db.Column(db.DateTime, default=datetime.utcnow)
+
+    grade = db.relationship("Grade", back_populates="logs")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "gradeId": self.grade_id,
+            "courseName": self.grade.course_name,
+            "courseCode": self.grade.course_code,
+            "studentName": self.grade.student.name,
+            "studentNo": self.grade.student.student_no,
+            "oldScore": self.old_score,
+            "newScore": self.new_score,
+            "reason": self.reason,
+            "operator": self.operator,
+            "createdAt": self.created_at.isoformat(),
         }

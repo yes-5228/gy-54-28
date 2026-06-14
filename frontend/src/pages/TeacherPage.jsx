@@ -1,4 +1,4 @@
-import { Save } from "lucide-react";
+import { History, Save, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import GradeTable from "../components/GradeTable";
@@ -20,15 +20,26 @@ const initialForm = {
 export default function TeacherPage() {
   const [form, setForm] = useState(initialForm);
   const [grades, setGrades] = useState([]);
+  const [logs, setLogs] = useState([]);
   const [notice, setNotice] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [showLogDialog, setShowLogDialog] = useState(false);
+  const [editingGrade, setEditingGrade] = useState(null);
+  const [newScore, setNewScore] = useState("");
+  const [reason, setReason] = useState("");
+  const [operator, setOperator] = useState("");
 
   const loadGrades = async () => {
     setGrades(await api.listGrades());
   };
 
+  const loadLogs = async () => {
+    setLogs(await api.listGradeLogs());
+  };
+
   useEffect(() => {
     loadGrades().catch((error) => setNotice({ type: "error", message: error.message }));
+    loadLogs().catch((error) => setNotice({ type: "error", message: error.message }));
   }, []);
 
   const updateField = (field, value) => {
@@ -50,14 +61,37 @@ export default function TeacherPage() {
     }
   };
 
-  const changeScore = async (gradeId, score) => {
-    setGrades((items) => items.map((item) => (item.id === gradeId ? { ...item, score: Number(score) } : item)));
+  const openScoreDialog = (grade) => {
+    setEditingGrade(grade);
+    setNewScore(String(grade.score));
+    setReason("");
+    setOperator(form.teacher || "");
+    setShowLogDialog(true);
+  };
+
+  const confirmScoreChange = async () => {
+    if (!editingGrade) return;
+    const score = Number(newScore);
+    if (isNaN(score) || score < 0 || score > 100) {
+      setNotice({ type: "error", message: "请输入有效的成绩（0-100）" });
+      return;
+    }
+    if (score === editingGrade.score) {
+      setShowLogDialog(false);
+      return;
+    }
     try {
-      const updated = await api.updateGrade(gradeId, { score });
-      setGrades((items) => items.map((item) => (item.id === gradeId ? updated : item)));
+      const updated = await api.updateGrade(editingGrade.id, {
+        score,
+        reason,
+        operator: operator || form.teacher,
+      });
+      setGrades((items) => items.map((item) => (item.id === editingGrade.id ? updated : item)));
+      setNotice({ type: "success", message: "成绩已修改" });
+      setShowLogDialog(false);
+      await loadLogs();
     } catch (error) {
       setNotice({ type: "error", message: error.message });
-      await loadGrades();
     }
   };
 
@@ -124,9 +158,115 @@ export default function TeacherPage() {
           <div className="panel-head">
             <h2>最近成绩</h2>
           </div>
-          <GradeTable grades={grades} onScoreChange={changeScore} />
+          <GradeTable
+            grades={grades}
+            onScoreChange={openScoreDialog}
+          />
         </div>
       </div>
+
+      <div className="panel">
+        <div className="panel-head">
+          <h2>
+            <History size={18} style={{ marginRight: 8, verticalAlign: "middle" }} />
+            成绩修改日志
+          </h2>
+        </div>
+        {!logs.length ? (
+          <div className="empty">暂无修改记录</div>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>学号</th>
+                  <th>姓名</th>
+                  <th>课程</th>
+                  <th>改前分数</th>
+                  <th>改后分数</th>
+                  <th>原因</th>
+                  <th>操作人</th>
+                  <th>时间</th>
+                </tr>
+              </thead>
+              <tbody>
+                {logs.map((log) => (
+                  <tr key={log.id}>
+                    <td>{log.studentNo}</td>
+                    <td>{log.studentName}</td>
+                    <td>
+                      <strong>{log.courseName}</strong>
+                      <span>{log.courseCode}</span>
+                    </td>
+                    <td>{log.oldScore}</td>
+                    <td>{log.newScore}</td>
+                    <td>{log.reason || <span className="muted">无</span>}</td>
+                    <td>{log.operator || <span className="muted">未知</span>}</td>
+                    <td>{new Date(log.createdAt).toLocaleString("zh-CN")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {showLogDialog && editingGrade && (
+        <div className="dialog-overlay" onClick={() => setShowLogDialog(false)}>
+          <div className="dialog" onClick={(e) => e.stopPropagation()}>
+            <div className="dialog-head">
+              <h3>修改成绩</h3>
+              <button className="dialog-close" onClick={() => setShowLogDialog(false)}>
+                <X size={18} />
+              </button>
+            </div>
+            <div className="dialog-body">
+              <p>
+                学生：<strong>{editingGrade.student.name}</strong>
+              </p>
+              <p>
+                课程：<strong>{editingGrade.courseName}</strong>
+              </p>
+              <p>
+                当前成绩：<strong>{editingGrade.score}</strong>
+              </p>
+              <div className="form-grid" style={{ marginTop: 16 }}>
+                <label>
+                  新成绩
+                  <input
+                    type="number"
+                    min="0"
+                    max="100"
+                    value={newScore}
+                    onChange={(e) => setNewScore(e.target.value)}
+                  />
+                </label>
+                <label>
+                  操作人
+                  <input value={operator} onChange={(e) => setOperator(e.target.value)} placeholder={form.teacher} />
+                </label>
+                <label style={{ gridColumn: "1 / -1" }}>
+                  修改原因
+                  <textarea
+                    value={reason}
+                    onChange={(e) => setReason(e.target.value)}
+                    placeholder="请输入修改原因..."
+                    rows={3}
+                  />
+                </label>
+              </div>
+            </div>
+            <div className="dialog-actions">
+              <button className="secondary-action" onClick={() => setShowLogDialog(false)}>
+                取消
+              </button>
+              <button className="primary-action" onClick={confirmScoreChange}>
+                确认修改
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

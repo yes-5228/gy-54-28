@@ -390,6 +390,98 @@ blockquote {
   color: #be123c;
 }
 
+.dialog-overlay {
+  align-items: center;
+  background: rgba(15, 23, 42, 0.5);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  position: fixed;
+  z-index: 100;
+}
+
+.dialog {
+  background: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.2);
+  max-width: 520px;
+  width: 90%;
+}
+
+.dialog-head {
+  align-items: center;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  padding: 18px 22px;
+}
+
+.dialog-head h3 {
+  margin: 0;
+}
+
+.dialog-close {
+  background: transparent;
+  border: none;
+  color: #64748b;
+  cursor: pointer;
+  padding: 4px;
+}
+
+.dialog-close:hover {
+  color: #0f172a;
+}
+
+.dialog-body {
+  padding: 22px;
+}
+
+.dialog-body p {
+  margin: 6px 0;
+}
+
+.dialog-actions {
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  padding: 16px 22px;
+}
+
+.secondary-action {
+  align-items: center;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  color: #475569;
+  display: inline-flex;
+  gap: 8px;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 16px;
+}
+
+.secondary-action:hover {
+  background: #e2e8f0;
+}
+
+.icon-button {
+  align-items: center;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  color: #475569;
+  display: inline-flex;
+  font-size: 13px;
+  gap: 4px;
+  padding: 6px 10px;
+}
+
+.icon-button:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
 @media (max-width: 960px) {
   .app-shell {
     grid-template-columns: 1fr;
